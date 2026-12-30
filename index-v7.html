@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Assinador de OC — iOS & Mobile</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #f1f5f9;
+      color: #1e293b;
+      overscroll-behavior-y: contain;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .app-card {
+      max-width: 900px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 16px 16px 112px 16px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    @media (min-width: 640px) {
+      body { padding: 24px; }
+      .app-card { border-radius: 16px; border: 1px solid #e2e8f0; padding: 24px; }
+    }
+    .app-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #f1f5f9; padding-bottom: 14px; margin-bottom: 18px; }
+    .app-title { margin: 0; font-size: 18px; font-weight: 700; color: #0f172a; }
+    .app-sub { margin: 2px 0 0; font-size: 12px; color: #64748b; }
+    .section-label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 6px; letter-spacing: 0.04em; }
+    .field-input { width: 100%; border: 1px solid #cbd5e1; border-radius: 12px; padding: 10px 14px; font-size: 15px; background: #fff; color: #0f172a; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 12px; font-weight: 600; cursor: pointer; border: 1px solid transparent; padding: 10px 14px; font-size: 14px; }
+    .btn-primary { background: #4f46e5; color: #fff; }
+    .btn-dark { background: #1e293b; color: #fff; }
+    .btn-light { background: #fff; color: #334155; border-color: #cbd5e1; }
+    .dropzone { display: flex; flex-direction: column; gap: 10px; border: 2px dashed #cbd5e1; border-radius: 14px; padding: 14px; background: #f8fafc; cursor: pointer; }
+    .panel-box { border: 1px solid #e2e8f0; border-radius: 14px; background: #f8fafc; padding: 12px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 640px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+    .sticky-actions {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      background: rgba(255,255,255,0.96); backdrop-filter: blur(8px);
+      border-top: 1px solid #e2e8f0; padding: 10px 16px max(12px, env(safe-area-inset-bottom));
+    }
+    .sticky-actions-inner { max-width: 900px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (min-width: 640px) {
+      .sticky-actions { position: static; background: transparent; backdrop-filter: none; border-top: 0; padding: 0; }
+    }
+    .hidden { display: none !important; }
+    .banner-warn {
+      display: none; margin-bottom: 14px; padding: 10px 12px; border-radius: 12px;
+      background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 12px;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 pb-28 sm:pb-10 antialiased">
+  <div class="app-card max-w-4xl mx-auto bg-white sm:rounded-2xl shadow-sm sm:shadow border-b sm:border border-slate-200 p-4 sm:p-6 space-y-4 sm:space-y-5">
+    <div id="ios-preview-banner" class="banner-warn">
+      <strong>Dica no iPhone/iPad:</strong> se você abriu este arquivo direto pelo app <em>Arquivos</em>, abra pela URL <strong>HTTPS</strong> do GitHub Pages para carregar scripts e envio ao Drive.
+    </div>
+
+    <!-- Cabeçalho -->
+    <div class="app-header flex items-center justify-between gap-2 border-b border-slate-100 pb-3 sm:pb-4">
+      <div class="min-w-0">
+        <h1 class="app-title text-base sm:text-lg font-bold text-slate-900 truncate">Assinador de OC</h1>
+        <p class="app-sub text-[11px] sm:text-xs text-slate-500">Fila de aprovação — envio automático para pasta configurada</p>
+      </div>
+      <div class="relative shrink-0">
+        <button
+          id="lib-status"
+          type="button"
+          aria-expanded="false"
+          aria-controls="lib-popover"
+          class="text-[11px] sm:text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-medium cursor-pointer hover:ring-2 hover:ring-indigo-300 transition shrink-0"
+        >
+          Verificando libs...
+        </button>
+
+        <div
+          id="lib-popover"
+          class="hidden absolute right-0 mt-2 w-64 rounded-xl border border-slate-200 bg-white shadow-lg p-3 text-xs text-slate-700 z-40 space-y-2"
+        >
+          <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
+            <span class="font-semibold text-slate-900">Status do ambiente</span>
+            <button id="lib-popover-close" type="button" class="text-slate-400 hover:text-slate-700 text-xs">✕</button>
+          </div>
+          <ul id="lib-details-list" class="space-y-1"></ul>
+          <div id="lib-env-meta" class="pt-1.5 border-t border-slate-100 text-[11px] text-slate-500 break-all"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1. PDFs (múltiplos) -->
+    <div class="space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="section-label block text-xs font-semibold uppercase text-slate-500">1. PDFs das Ordens de Compra</span>
+        <div class="flex items-center gap-2">
+          <button id="remove-pdf-btn" type="button" class="hidden btn btn-light text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 px-2.5 py-1.5 rounded-lg transition">
+            Remover atual
+          </button>
+          <button id="clear-queue-btn" type="button" class="hidden btn btn-light text-xs font-semibold text-slate-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 px-2.5 py-1.5 rounded-lg transition">
+            Limpar fila
+          </button>
+        </div>
+      </div>
+
+      <label id="pdf-dropzone" for="pdf-input"
+        class="dropzone flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 w-full border-2 border-dashed border-slate-300 hover:border-indigo-400 bg-slate-50 hover:bg-indigo-50/40 rounded-xl px-3.5 py-3 cursor-pointer transition">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="btn btn-primary inline-flex items-center gap-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2.5 rounded-lg shrink-0 shadow-sm transition">
+            Adicionar PDFs
+          </span>
+          <span id="pdf-filename" class="text-xs text-slate-500 truncate">Nenhum arquivo na fila (selecione um ou vários)</span>
+        </div>
+        <span class="hidden sm:inline text-[11px] text-slate-400 shrink-0">.PDF</span>
+      </label>
+      <input id="pdf-input" type="file" accept="application/pdf,.pdf" multiple class="hidden" />
+
+      <!-- Lista da fila -->
+      <div id="queue-bar" class="panel-box hidden border border-slate-200 rounded-xl bg-slate-50 p-3 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span id="queue-summary" class="font-semibold text-slate-700">0 de 0 assinados</span>
+          <div class="flex items-center gap-1.5">
+            <button id="download-signed-btn" type="button" class="hidden btn btn-light px-2.5 py-1.5 border rounded-lg bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100 text-xs font-semibold">Baixar assinados</button>
+            <button id="retry-drive-btn" type="button" class="hidden btn btn-light px-2.5 py-1.5 border rounded-lg bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100 text-xs font-semibold">Reenviar Drive</button>
+            <button id="prev-doc-btn" type="button" class="btn btn-light px-3 py-1.5 border rounded-lg bg-white hover:bg-slate-100 disabled:opacity-40 font-medium">← Ant.</button>
+            <button id="next-doc-btn" type="button" class="btn btn-light px-3 py-1.5 border rounded-lg bg-white hover:bg-slate-100 disabled:opacity-40 font-medium">Próx. →</button>
+          </div>
+        </div>
+        <div id="queue-list" class="flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-x-visible max-h-28 sm:overflow-y-auto"></div>
+      </div>
+    </div>
+
+    <!-- Pré-visualização com arraste + ajuste fino -->
+    <div id="preview-box" class="panel-box hidden border border-slate-200 rounded-xl bg-slate-50 p-3 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="active-doc-title" class="font-semibold text-slate-800 truncate"></span>
+          <span id="page-info" class="font-medium text-slate-500 shrink-0">Página 1/1</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="prev-btn" type="button" class="btn btn-light px-2.5 py-1.5 border rounded-lg bg-white hover:bg-slate-100 font-medium">Pág. ant.</button>
+          <button id="next-btn" type="button" class="btn btn-light px-2.5 py-1.5 border rounded-lg bg-white hover:bg-slate-100 font-medium">Próx. pág.</button>
+        </div>
+      </div>
+
+      <div class="flex justify-center overflow-auto max-h-[60vh] sm:max-h-[540px] rounded-lg bg-slate-200/60 p-1.5">
+        <div class="relative inline-block max-w-full select-none">
+          <canvas id="pdf-canvas" class="block max-w-full h-auto border bg-white shadow-sm rounded"></canvas>
+          <div id="sig-drag" class="hidden absolute cursor-grab active:cursor-grabbing touch-none border-2 border-dashed border-indigo-600 bg-white/90 px-2 py-1 rounded-md shadow">
+            <img id="sig-drag-img" src="" alt="" class="max-h-12 sm:max-h-14 object-contain pointer-events-none" />
+            <div id="sig-drag-name" class="text-[10px] font-bold text-slate-900 leading-tight pointer-events-none"></div>
+            <div id="sig-drag-cpf" class="text-[8px] text-slate-700 leading-tight pointer-events-none"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2 grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+        <button id="sig-smaller-btn" type="button" class="btn btn-light px-2.5 py-2 text-xs font-semibold border rounded-lg bg-white hover:bg-slate-100">A- Tamanho</button>
+        <button id="sig-bigger-btn" type="button" class="btn btn-light px-2.5 py-2 text-xs font-semibold border rounded-lg bg-white hover:bg-slate-100">A+ Tamanho</button>
+        <button id="sig-bottom-btn" type="button" class="btn btn-light px-2.5 py-2 text-xs font-semibold border border-slate-200 rounded-lg bg-white hover:bg-slate-100">Rodapé</button>
+        <button id="reset-pos-btn" type="button" class="btn btn-light px-2.5 py-2 text-xs font-semibold border border-indigo-200 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100">Padrão</button>
+      </div>
+      <p class="text-[11px] text-slate-500 text-center">Arraste a assinatura com o dedo ou use os botões de tamanho/posição.</p>
+    </div>
+
+    <!-- 2. Dados do sócio -->
+    <div class="grid-2 grid sm:grid-cols-2 gap-3">
+      <div>
+        <label for="signer-name" class="section-label block text-xs font-semibold uppercase text-slate-500 mb-1">2. Nome do sócio</label>
+        <input id="signer-name" type="text" autocomplete="name" placeholder="Ex: João Silva" class="field-input w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+      </div>
+      <div>
+        <label for="signer-cpf" class="section-label block text-xs font-semibold uppercase text-slate-500 mb-1">CPF (Obrigatório)</label>
+        <input id="signer-cpf" type="text" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" class="field-input w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+      </div>
+    </div>
+
+    <!-- Imagem de assinatura pronta -->
+    <div class="space-y-1.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="section-label block text-xs font-semibold uppercase text-slate-500">Assinatura pronta (imagem ou galeria)</span>
+        <button id="remove-img-btn" type="button" class="hidden text-xs font-semibold text-red-600 hover:underline">Remover imagem</button>
+      </div>
+      <label for="img-input"
+        class="dropzone flex items-center justify-between gap-3 w-full border border-slate-300 hover:border-indigo-400 bg-slate-50 hover:bg-indigo-50/40 rounded-xl px-3.5 py-2.5 cursor-pointer transition">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="btn btn-light inline-flex items-center gap-1.5 text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-2 rounded-lg shrink-0 shadow-sm transition">
+            Escolher imagem
+          </span>
+          <span id="img-filename" class="text-xs text-slate-500 truncate">Nenhuma imagem (ou Ctrl+V no PC)</span>
+        </div>
+        <span class="hidden sm:inline text-[11px] text-slate-400 shrink-0">PNG / JPG</span>
+      </label>
+      <input id="img-input" type="file" accept="image/*" class="hidden" />
+    </div>
+
+    <!-- 3. Desenhar na tela + Salvar assinatura -->
+    <div>
+      <div class="flex flex-wrap justify-between items-center gap-2 mb-1.5">
+        <label class="section-label text-xs font-semibold uppercase text-slate-500">3. Ou desenhe na tela</label>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="save-sig-btn" type="button" class="btn btn-light text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1.5 rounded-lg transition">Salvar</button>
+          <button id="load-sig-btn" type="button" class="hidden btn btn-light text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2.5 py-1.5 rounded-lg transition">Usar salva</button>
+          <button id="del-sig-btn" type="button" class="hidden text-xs font-semibold text-red-600 hover:underline px-1.5 py-1.5">Apagar</button>
+          <button id="clear-pad" type="button" class="text-xs text-red-600 hover:underline px-1.5 py-1.5">Limpar</button>
+        </div>
+      </div>
+      <canvas id="pad" class="w-full h-40 sm:h-36 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 touch-none cursor-crosshair"></canvas>
+      <div id="saved-badge" class="panel-box hidden mt-2 flex items-center gap-2 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5">
+        <img id="saved-thumb" src="" alt="Assinatura salva" class="h-7 max-w-[120px] object-contain bg-white border rounded px-1" />
+        <span>Assinatura salva neste navegador</span>
+      </div>
+    </div>
+
+    <!-- 4. Integração Google Drive (URL embutida por padrão, com opção de substituir localmente) -->
+    <details class="panel-box border border-slate-200 rounded-xl bg-slate-50/70 p-3.5">
+      <summary class="section-label text-xs font-semibold uppercase text-slate-600 cursor-pointer select-none">
+        4. Destino Google Drive (configurado no projeto)
+      </summary>
+      <div class="mt-3 space-y-2.5">
+        <label class="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer select-none py-1">
+          <input id="drive-enable-check" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+          <span>Enviar automaticamente o PDF assinado para o Google Drive</span>
+        </label>
+        <div>
+          <label for="drive-webhook-url" class="block text-[11px] font-medium text-slate-500 mb-1">URL do Web App (Google Apps Script)</label>
+          <input id="drive-webhook-url" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/.../exec"
+            class="field-input w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs bg-white focus:ring-2 focus:ring-indigo-500 outline-none" />
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-[11px] text-slate-500">Usa a URL padrão do projeto se o campo estiver vazio.</p>
+          <button id="reset-drive-url-btn" type="button" class="text-[11px] font-semibold text-indigo-600 hover:underline shrink-0">Restaurar padrão</button>
+        </div>
+      </div>
+    </details>
+
+    <!-- Ações de assinatura -->
+    <div class="sticky-actions fixed sm:static bottom-0 inset-x-0 z-30 bg-white/95 sm:bg-transparent backdrop-blur border-t sm:border-0 border-slate-200 px-4 pt-2.5 safe-bottom sm:p-0 space-y-2">
+      <div class="sticky-actions-inner max-w-4xl mx-auto grid grid-cols-2 gap-2.5 sm:gap-3">
+        <button id="sign-next-btn" type="button" class="btn btn-primary w-full bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold py-3.5 sm:py-3 px-3 rounded-xl shadow transition text-xs sm:text-sm">
+          Assinar e próximo
+        </button>
+        <button id="go-btn" type="button" class="btn btn-dark w-full bg-slate-800 hover:bg-slate-900 active:bg-black text-white font-semibold py-3.5 sm:py-3 px-3 rounded-xl shadow transition text-xs sm:text-sm">
+          Gerar só este
+        </button>
+      </div>
+    </div>
+
+    <label class="flex items-center gap-2.5 text-xs text-slate-600 cursor-pointer select-none py-1">
+      <input id="auto-download-check" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+      <span>Baixar o PDF assinado automaticamente ao avançar para o próximo</span>
+    </label>
+
+    <p id="msg" class="text-sm font-medium text-center"></p>
+  </div>
+
+  <script>
+    // URL Web App padrão embutida no projeto (substitua pela sua .../exec antes de subir ao GitHub)
+    const APP_VERSION = 'v7.0-audit';
+    const DEFAULT_DRIVE_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbw4-j2x-kTeXxP8dyC87Jb99-AUWF4Xfm4h6ltJA2F8KJfoSpxtoBAcUvagphBGCjavoQ/exec';
+    const DEFAULT_DRIVE_AUTO_UPLOAD = true;
+    const MAX_WARN_PDF_BYTES = 12 * 1024 * 1024; // 12 MB
+
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isFileProtocol = location.protocol === 'file:';
+    if (isIOS && isFileProtocol) {
+      document.getElementById('ios-preview-banner').style.display = 'block';
+    }
+
+    const SAVED_SIG_KEY = 'assinador_oc_saved_sig_v1';
+    const msgEl = document.getElementById('msg');
+    const setMsg = (t, c = 'text-slate-700') => {
+      msgEl.textContent = t;
+      msgEl.className = `text-sm font-medium text-center ${c}`;
+    };
+
+    const libEl = document.getElementById('lib-status');
+    const libPopover = document.getElementById('lib-popover');
+    const libDetailsList = document.getElementById('lib-details-list');
+    const libEnvMeta = document.getElementById('lib-env-meta');
+    const libCloseBtn = document.getElementById('lib-popover-close');
+
+    function getLibsReport() {
+      const checks = [
+        { label: 'SignaturePad (desenho)', ok: Boolean(window.SignaturePad) },
+        { label: 'PDF-lib (carimbo PDF)', ok: Boolean(window.PDFLib) },
+        { label: 'PDF.js (pré-visualização)', ok: Boolean(window.pdfjsLib) }
+      ];
+      const allOk = checks.every((c) => c.ok);
+      let webhookUrl = '';
+      try {
+        webhookUrl = typeof getEffectiveWebhookUrl === 'function' ? getEffectiveWebhookUrl() : '';
+      } catch (_) {}
+      return { checks, allOk, webhookUrl };
+    }
+
+    function renderLibsStatus(lastError = '') {
+      try {
+        const { checks, allOk, webhookUrl } = getLibsReport();
+
+        libEl.textContent = lastError
+          ? 'Erro script'
+          : (allOk ? 'Sistema pronto' : (isFileProtocol ? 'Abra via HTTPS' : 'Erro CDN'));
+
+        libEl.className = `text-[11px] sm:text-xs px-2.5 py-1 rounded-full font-medium cursor-pointer hover:ring-2 hover:ring-indigo-300 transition shrink-0 ${
+          lastError ? 'bg-red-100 text-red-800' : (allOk ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800')
+        }`;
+
+        libDetailsList.innerHTML = checks
+          .map((c) => `
+            <li class="flex items-center justify-between gap-2">
+              <span>${c.label}</span>
+              <span class="font-semibold ${c.ok ? 'text-emerald-700' : 'text-red-600'}">
+                ${c.ok ? 'Carregada' : 'Falhou'}
+              </span>
+            </li>
+          `)
+          .join('');
+
+        libEnvMeta.innerHTML = `
+          <div>Versão: <strong>${APP_VERSION}</strong> (${new Date().toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo' })})</div>
+          <div>Modo: <strong>${location.protocol.replace(':', '')}</strong></div>
+          <div>Drive: <strong>${webhookUrl ? 'Configurado' : 'Não configurado'}</strong></div>
+          <div>Pendentes Drive: <strong>${Array.isArray(window.__driveRetryQueue) ? window.__driveRetryQueue.length : 0}</strong></div>
+          ${lastError ? `<div class="text-red-600 mt-1">Erro: ${lastError}</div>` : ''}
+        `;
+      } catch (err) {
+        libEl.textContent = 'Erro UI';
+      }
+    }
+
+    window.addEventListener('error', (e) => {
+      renderLibsStatus(e.message || 'Erro de script');
+    });
+
+    window.addEventListener('DOMContentLoaded', () => renderLibsStatus());
+    window.addEventListener('load', () => renderLibsStatus());
+    renderLibsStatus();
+
+    libEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      renderLibsStatus();
+      const willOpen = libPopover.classList.contains('hidden');
+      libPopover.classList.toggle('hidden', !willOpen);
+      libEl.setAttribute('aria-expanded', String(willOpen));
+    });
+
+    libCloseBtn.addEventListener('click', () => {
+      libPopover.classList.add('hidden');
+      libEl.setAttribute('aria-expanded', 'false');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!libPopover.classList.contains('hidden') && !libPopover.contains(e.target) && e.target !== libEl) {
+        libPopover.classList.add('hidden');
+        libEl.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    let queue = [];
+    let activeIdx = -1;
+    let uploadedImgUrl = null;
+    let loadedSavedUrl = null;
+
+    const padCanvas = document.getElementById('pad');
+    const pad = new SignaturePad(padCanvas, { penColor: '#0f172a' });
+
+    function fitPad() {
+      const r = Math.max(window.devicePixelRatio || 1, 1);
+      const w = padCanvas.offsetWidth;
+      const h = padCanvas.offsetHeight;
+      if (!w || !h) return;
+      const prevData = !pad.isEmpty() ? pad.toDataURL('image/png') : null;
+      padCanvas.width = w * r;
+      padCanvas.height = h * r;
+      padCanvas.getContext('2d').setTransform(r, 0, 0, r, 0, 0);
+      pad.clear();
+      if (prevData) pad.fromDataURL(prevData);
+    }
+    fitPad();
+    window.addEventListener('resize', () => { fitPad(); syncOverlay(); });
+
+    document.getElementById('clear-pad').onclick = () => {
+      pad.clear();
+      loadedSavedUrl = null;
+      syncOverlay();
+    };
+
+    const pdfInput = document.getElementById('pdf-input');
+    const pdfFilename = document.getElementById('pdf-filename');
+    const pdfDropzone = document.getElementById('pdf-dropzone');
+    const removePdfBtn = document.getElementById('remove-pdf-btn');
+    const clearQueueBtn = document.getElementById('clear-queue-btn');
+    const queueBar = document.getElementById('queue-bar');
+    const queueList = document.getElementById('queue-list');
+    const queueSummary = document.getElementById('queue-summary');
+    const prevDocBtn = document.getElementById('prev-doc-btn');
+    const nextDocBtn = document.getElementById('next-doc-btn');
+    const activeDocTitle = document.getElementById('active-doc-title');
+    const imgInput = document.getElementById('img-input');
+    const imgFilename = document.getElementById('img-filename');
+    const removeImgBtn = document.getElementById('remove-img-btn');
+    const previewBox = document.getElementById('preview-box');
+    const pdfCanvas = document.getElementById('pdf-canvas');
+    const sigDrag = document.getElementById('sig-drag');
+    const sigDragImg = document.getElementById('sig-drag-img');
+    const sigDragName = document.getElementById('sig-drag-name');
+    const sigDragCpf = document.getElementById('sig-drag-cpf');
+    const signerInput = document.getElementById('signer-name');
+    const cpfInput = document.getElementById('signer-cpf');
+
+    function getActiveItem() {
+      return activeIdx >= 0 && activeIdx < queue.length ? queue[activeIdx] : null;
+    }
+
+    cpfInput.addEventListener('input', (e) => {
+      const d = e.target.value.replace(/\D/g, '').slice(0, 11);
+      e.target.value = d
+        .replace(/(\d{3})(\d)/, '$1.$2')
+        .replace(/(\d{3})(\d)/, '$1.$2')
+        .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+      syncOverlay();
+    });
+
+    const loadSigBtn = document.getElementById('load-sig-btn');
+    const delSigBtn = document.getElementById('del-sig-btn');
+    const savedBadge = document.getElementById('saved-badge');
+    const savedThumb = document.getElementById('saved-thumb');
+
+    function refreshSavedUI() {
+      const saved = localStorage.getItem(SAVED_SIG_KEY);
+      if (saved) {
+        loadSigBtn.classList.remove('hidden');
+        delSigBtn.classList.remove('hidden');
+        savedBadge.classList.remove('hidden');
+        savedThumb.src = saved;
+      } else {
+        loadSigBtn.classList.add('hidden');
+        delSigBtn.classList.add('hidden');
+        savedBadge.classList.add('hidden');
+        savedThumb.src = '';
+      }
+    }
+    refreshSavedUI();
+
+    document.getElementById('save-sig-btn').onclick = () => {
+      if (pad.isEmpty()) return setMsg('Desenhe uma assinatura no quadro antes de salvar.', 'text-amber-600');
+      const dataUrl = pad.toDataURL('image/png');
+      localStorage.setItem(SAVED_SIG_KEY, dataUrl);
+      loadedSavedUrl = dataUrl;
+      uploadedImgUrl = null;
+      imgFilename.textContent = 'Nenhuma imagem (ou Ctrl+V no PC)';
+      removeImgBtn.classList.add('hidden');
+      refreshSavedUI();
+      syncOverlay();
+      setMsg('Assinatura salva neste navegador.', 'text-emerald-600');
+    };
+
+    loadSigBtn.onclick = () => {
+      const saved = localStorage.getItem(SAVED_SIG_KEY);
+      if (!saved) return;
+      uploadedImgUrl = null;
+      loadedSavedUrl = saved;
+      imgFilename.textContent = 'Nenhuma imagem (ou Ctrl+V no PC)';
+      removeImgBtn.classList.add('hidden');
+      pad.clear();
+      pad.fromDataURL(saved);
+      syncOverlay();
+      setMsg('Assinatura salva carregada.', 'text-indigo-600');
+    };
+
+    delSigBtn.onclick = () => {
+      localStorage.removeItem(SAVED_SIG_KEY);
+      loadedSavedUrl = null;
+      refreshSavedUI();
+      syncOverlay();
+      setMsg('Assinatura salva removida.', 'text-slate-600');
+    };
+
+    function getSigUrl() {
+      if (uploadedImgUrl) return uploadedImgUrl;
+      if (!pad.isEmpty()) return pad.toDataURL('image/png');
+      return loadedSavedUrl || null;
+    }
+
+    function syncOverlay() {
+      const item = getActiveItem();
+      const url = getSigUrl();
+      if (!item || !item.docJs || !url) { sigDrag.classList.add('hidden'); return; }
+      const rect = pdfCanvas.getBoundingClientRect();
+      if (!rect.width) return;
+      sigDragImg.src = url;
+      sigDragImg.style.width = `${Math.max(64, rect.width * item.relW)}px`;
+      sigDragName.textContent = signerInput.value.trim();
+      const cpf = cpfInput.value.trim();
+      sigDragCpf.textContent = cpf ? `CPF: ${cpf}` : '';
+      sigDrag.classList.remove('hidden');
+      const left = Math.max(0, Math.min(rect.width - sigDrag.offsetWidth, item.relX * rect.width));
+      const top = Math.max(0, Math.min(rect.height - sigDrag.offsetHeight, item.relY * rect.height));
+      sigDrag.style.left = `${left}px`;
+      sigDrag.style.top = `${top}px`;
+    }
+
+    pad.addEventListener('endStroke', () => {
+      uploadedImgUrl = null;
+      loadedSavedUrl = null;
+      imgFilename.textContent = 'Nenhuma imagem (ou Ctrl+V no PC)';
+      removeImgBtn.classList.add('hidden');
+      syncOverlay();
+    });
+    signerInput.addEventListener('input', syncOverlay);
+
+    let drag = null;
+    sigDrag.addEventListener('pointerdown', (e) => {
+      const item = getActiveItem();
+      if (!item) return;
+      e.preventDefault();
+      const cRect = pdfCanvas.getBoundingClientRect();
+      const bRect = sigDrag.getBoundingClientRect();
+      drag = { id: e.pointerId, ox: e.clientX - bRect.left, oy: e.clientY - bRect.top, cRect, bRect };
+      sigDrag.setPointerCapture(e.pointerId);
+    });
+    sigDrag.addEventListener('pointermove', (e) => {
+      const item = getActiveItem();
+      if (!drag || !item || e.pointerId !== drag.id) return;
+      const left = Math.max(0, Math.min(drag.cRect.width - drag.bRect.width, e.clientX - drag.cRect.left - drag.ox));
+      const top = Math.max(0, Math.min(drag.cRect.height - drag.bRect.height, e.clientY - drag.cRect.top - drag.oy));
+      sigDrag.style.left = `${left}px`;
+      sigDrag.style.top = `${top}px`;
+      item.relX = left / drag.cRect.width;
+      item.relY = top / drag.cRect.height;
+    });
+    sigDrag.addEventListener('pointerup', (e) => {
+      if (drag && e.pointerId === drag.id) { sigDrag.releasePointerCapture(e.pointerId); drag = null; }
+    });
+
+    document.getElementById('sig-smaller-btn').onclick = () => {
+      const item = getActiveItem();
+      if (!item) return;
+      item.relW = Math.max(0.14, +(item.relW - 0.04).toFixed(2));
+      syncOverlay();
+    };
+    document.getElementById('sig-bigger-btn').onclick = () => {
+      const item = getActiveItem();
+      if (!item) return;
+      item.relW = Math.min(0.48, +(item.relW + 0.04).toFixed(2));
+      syncOverlay();
+    };
+    document.getElementById('sig-bottom-btn').onclick = () => {
+      const item = getActiveItem();
+      if (!item) return;
+      item.relX = 0.56;
+      item.relY = 0.86;
+      syncOverlay();
+    };
+    document.getElementById('reset-pos-btn').onclick = () => {
+      const item = getActiveItem();
+      if (!item) return;
+      item.relX = 0.6;
+      item.relY = 0.78;
+      item.relW = 0.28;
+      syncOverlay();
+    };
+
+    function renderQueueUI() {
+      const total = queue.length;
+      if (!total) {
+        queueBar.classList.add('hidden');
+        removePdfBtn.classList.add('hidden');
+        clearQueueBtn.classList.add('hidden');
+        previewBox.classList.add('hidden');
+        sigDrag.classList.add('hidden');
+        pdfFilename.textContent = 'Nenhum arquivo na fila (selecione um ou vários)';
+        pdfFilename.className = 'text-xs text-slate-500 truncate';
+        pdfDropzone.classList.remove('border-indigo-400', 'bg-indigo-50/30');
+        return;
+      }
+
+      const signedCount = queue.filter((q) => Boolean(q.signedBytes)).length;
+      queueSummary.textContent = `${signedCount} de ${total} assinados`;
+      queueBar.classList.remove('hidden');
+      removePdfBtn.classList.remove('hidden');
+      clearQueueBtn.classList.remove('hidden');
+      previewBox.classList.remove('hidden');
+      pdfDropzone.classList.add('border-indigo-400', 'bg-indigo-50/30');
+
+      const cur = getActiveItem();
+      pdfFilename.textContent = `${total} PDF(s) na fila — atual: ${cur ? cur.file.name : ''}`;
+      pdfFilename.className = 'text-xs font-medium text-indigo-700 truncate';
+
+      prevDocBtn.disabled = activeIdx <= 0;
+      nextDocBtn.disabled = activeIdx >= total - 1;
+
+      queueList.innerHTML = '';
+      queue.forEach((q, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isActive = idx === activeIdx;
+        const isDone = Boolean(q.signedBytes);
+        btn.className = [
+          'btn px-2.5 py-1.5 rounded-lg text-xs font-medium border transition shrink-0 max-w-[200px] truncate flex items-center gap-1.5',
+          isActive ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+            : isDone ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+        ].join(' ');
+        btn.title = q.file.name;
+        btn.textContent = `${isDone ? '✓ ' : `${idx + 1}. `}${q.file.name}`;
+        btn.onclick = () => selectDoc(idx);
+        queueList.appendChild(btn);
+      });
+    }
+
+    async function renderActivePage() {
+      const item = getActiveItem();
+      if (!item || !item.docJs) return;
+      const page = await item.docJs.getPage(item.pageNum);
+      const isMobile = window.innerWidth < 640;
+      const vp = page.getViewport({ scale: isMobile ? 0.95 : 1.15 });
+      pdfCanvas.width = vp.width;
+      pdfCanvas.height = vp.height;
+      await page.render({ canvasContext: pdfCanvas.getContext('2d'), viewport: vp }).promise;
+      activeDocTitle.textContent = item.file.name;
+      document.getElementById('page-info').textContent = `Página ${item.pageNum}/${item.totalPages}`;
+      syncOverlay();
+    }
+
+    async function selectDoc(idx) {
+      if (idx < 0 || idx >= queue.length) return;
+      activeIdx = idx;
+      renderQueueUI();
+      await renderActivePage();
+    }
+
+    async function addFilesToQueue(files) {
+      const pdfs = Array.from(files).filter((f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
+      if (!pdfs.length) return alert('Selecione um ou mais arquivos .PDF válidos.');
+
+      const firstNewIdx = queue.length;
+      for (const file of pdfs) {
+        const buf = await file.arrayBuffer();
+        const docJs = await pdfjsLib.getDocument({ data: buf }).promise;
+        queue.push({
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          file,
+          docJs,
+          totalPages: docJs.numPages,
+          pageNum: docJs.numPages,
+          relX: 0.6,
+          relY: 0.78,
+          relW: 0.28,
+          signedBytes: null,
+          signedName: null
+        });
+      }
+
+      await selectDoc(firstNewIdx);
+      setMsg(`${pdfs.length} PDF(s) adicionado(s) à fila.`, 'text-indigo-600');
+    }
+
+    pdfInput.addEventListener('change', (e) => {
+      if (e.target.files.length) {
+        addFilesToQueue(e.target.files).catch(() => setMsg('Erro ao ler um dos PDFs.', 'text-red-600'));
+        pdfInput.value = '';
+      }
+    });
+
+    ['dragenter', 'dragover'].forEach((evt) => {
+      pdfDropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        pdfDropzone.classList.add('border-indigo-500', 'bg-indigo-50/60');
+      });
+    });
+    ['dragleave', 'drop'].forEach((evt) => {
+      pdfDropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        pdfDropzone.classList.remove('border-indigo-500', 'bg-indigo-50/60');
+      });
+    });
+    pdfDropzone.addEventListener('drop', (e) => {
+      if (e.dataTransfer?.files?.length) {
+        addFilesToQueue(e.dataTransfer.files).catch(() => setMsg('Erro ao ler um dos PDFs.', 'text-red-600'));
+      }
+    });
+
+    removePdfBtn.addEventListener('click', async () => {
+      if (activeIdx < 0) return;
+      queue.splice(activeIdx, 1);
+      if (!queue.length) {
+        activeIdx = -1;
+        renderQueueUI();
+        syncBatchButtons();
+        setMsg('Fila vazia.', 'text-slate-600');
+        return;
+      }
+      await selectDoc(Math.min(activeIdx, queue.length - 1));
+      setMsg('Documento removido da fila.', 'text-slate-600');
+    });
+
+    clearQueueBtn.addEventListener('click', () => {
+      queue = [];
+      activeIdx = -1;
+      renderQueueUI();
+      setMsg('Fila limpa.', 'text-slate-600');
+    });
+
+    prevDocBtn.onclick = () => activeIdx > 0 && selectDoc(activeIdx - 1);
+    nextDocBtn.onclick = () => activeIdx < queue.length - 1 && selectDoc(activeIdx + 1);
+
+    document.getElementById('prev-btn').onclick = async () => {
+      const item = getActiveItem();
+      if (item && item.pageNum > 1) { item.pageNum -= 1; await renderActivePage(); }
+    };
+    document.getElementById('next-btn').onclick = async () => {
+      const item = getActiveItem();
+      if (item && item.pageNum < item.totalPages) { item.pageNum += 1; await renderActivePage(); }
+    };
+
+    function loadImg(file, labelName) {
+      const r = new FileReader();
+      r.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          const scale = Math.min(1, 900 / Math.max(img.width, img.height));
+          c.width = Math.max(1, Math.round(img.width * scale));
+          c.height = Math.max(1, Math.round(img.height * scale));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          uploadedImgUrl = c.toDataURL('image/png');
+          imgFilename.textContent = labelName || file.name || 'Imagem colada (Ctrl+V)';
+          imgFilename.className = 'text-xs font-medium text-indigo-700 truncate';
+          removeImgBtn.classList.remove('hidden');
+          syncOverlay();
+          setMsg('Imagem de assinatura carregada.', 'text-indigo-600');
+        };
+        img.src = r.result;
+      };
+      r.readAsDataURL(file);
+    }
+
+    removeImgBtn.addEventListener('click', () => {
+      uploadedImgUrl = null;
+      imgInput.value = '';
+      imgFilename.textContent = 'Nenhuma imagem (ou Ctrl+V no PC)';
+      imgFilename.className = 'text-xs text-slate-500 truncate';
+      removeImgBtn.classList.add('hidden');
+      syncOverlay();
+      setMsg('Imagem removida.', 'text-slate-600');
+    });
+
+    imgInput.addEventListener('change', (e) => e.target.files[0] && loadImg(e.target.files[0]));
+    window.addEventListener('paste', (e) => {
+      const item = Array.from(e.clipboardData?.items || []).find((i) => i.type.startsWith('image/'));
+      if (item) loadImg(item.getAsFile(), 'Imagem colada (Ctrl+V)');
+    });
+
+    const DRIVE_URL_KEY = 'assinador_oc_drive_webhook_v1';
+    const DRIVE_ENABLED_KEY = 'assinador_oc_drive_enabled_v1';
+    const driveCheck = document.getElementById('drive-enable-check');
+    const driveUrlInput = document.getElementById('drive-webhook-url');
+    const resetDriveUrlBtn = document.getElementById('reset-drive-url-btn');
+
+    function isValidWebhookUrl(url) {
+      return /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(String(url || '').trim());
+    }
+
+    const storedUrl = (localStorage.getItem(DRIVE_URL_KEY) || '').trim();
+    driveUrlInput.value = storedUrl || (isValidWebhookUrl(DEFAULT_DRIVE_WEBHOOK_URL) ? DEFAULT_DRIVE_WEBHOOK_URL : '');
+
+    const storedEnabled = localStorage.getItem(DRIVE_ENABLED_KEY);
+    driveCheck.checked = storedEnabled === null ? DEFAULT_DRIVE_AUTO_UPLOAD : storedEnabled === '1';
+
+    driveUrlInput.addEventListener('input', () => {
+      const val = driveUrlInput.value.trim();
+      if (val) localStorage.setItem(DRIVE_URL_KEY, val);
+      else localStorage.removeItem(DRIVE_URL_KEY);
+    });
+    driveCheck.addEventListener('change', () => {
+      localStorage.setItem(DRIVE_ENABLED_KEY, driveCheck.checked ? '1' : '0');
+    });
+    resetDriveUrlBtn.addEventListener('click', () => {
+      localStorage.removeItem(DRIVE_URL_KEY);
+      driveUrlInput.value = isValidWebhookUrl(DEFAULT_DRIVE_WEBHOOK_URL) ? DEFAULT_DRIVE_WEBHOOK_URL : '';
+      setMsg('URL padrão do projeto restaurada.', 'text-indigo-600');
+    });
+
+    function getEffectiveWebhookUrl() {
+      const custom = driveUrlInput.value.trim();
+      if (custom) return custom;
+      return isValidWebhookUrl(DEFAULT_DRIVE_WEBHOOK_URL) ? DEFAULT_DRIVE_WEBHOOK_URL : '';
+    }
+
+    function uint8ToBase64(bytes) {
+      let binary = '';
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+      }
+      return btoa(binary);
+    }
+
+    async function getClientIp(timeoutMs = 2000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch('https://api.ipify.org?format=json', {
+          cache: 'no-store',
+          signal: controller.signal
+        });
+        if (!res.ok) return 'indisponível';
+        const data = await res.json();
+        return String(data?.ip || 'indisponível').trim();
+      } catch (_) {
+        return 'indisponível';
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+
+    window.__driveRetryQueue = [];
+
+    function isValidCpf(cpfStr) {
+      const d = String(cpfStr || '').replace(/\D/g, '');
+      if (!d) return false;
+      if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+      let sum = 0;
+      for (let i = 0; i < 9; i++) sum += parseInt(d[i], 10) * (10 - i);
+      let rem = (sum * 10) % 11;
+      if (rem === 10 || rem === 11) rem = 0;
+      if (rem !== parseInt(d[9], 10)) return false;
+      sum = 0;
+      for (let i = 0; i < 10; i++) sum += parseInt(d[i], 10) * (11 - i);
+      rem = (sum * 10) % 11;
+      if (rem === 10 || rem === 11) rem = 0;
+      return rem === parseInt(d[10], 10);
+    }
+
+    async function sha256Hex(bytes) {
+      if (!crypto?.subtle) return 'indisponível';
+      const digest = await crypto.subtle.digest('SHA-256', bytes);
+      return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    const downloadSignedBtn = document.getElementById('download-signed-btn');
+    const retryDriveBtn = document.getElementById('retry-drive-btn');
+
+    function syncBatchButtons() {
+      const signedItems = queue.filter((q) => Boolean(q.signedBytes));
+      if (downloadSignedBtn) {
+        downloadSignedBtn.classList.toggle('hidden', signedItems.length < 2);
+        downloadSignedBtn.textContent = `Baixar assinados (${signedItems.length})`;
+      }
+      if (retryDriveBtn) {
+        const p = window.__driveRetryQueue.length;
+        retryDriveBtn.classList.toggle('hidden', p === 0);
+        retryDriveBtn.textContent = `Reenviar Drive (${p})`;
+      }
+    }
+
+    downloadSignedBtn?.addEventListener('click', () => {
+      const signedItems = queue.filter((q) => Boolean(q.signedBytes));
+      signedItems.forEach((q, idx) => {
+        setTimeout(() => triggerDownload(q.signedBytes, q.signedName || `APROVADO_${q.file.name}`), idx * 350);
+      });
+      setMsg(`Iniciado download de ${signedItems.length} PDF(s) assinado(s).`, 'text-indigo-600');
+    });
+
+    retryDriveBtn?.addEventListener('click', async () => {
+      const pending = [...window.__driveRetryQueue];
+      if (!pending.length) return;
+      window.__driveRetryQueue = [];
+      syncBatchButtons();
+      let okCount = 0;
+      for (const job of pending) {
+        try {
+          await uploadSignedToDrive(job.bytes, job.filename, job.signerName, job.cpf, { fromRetry: true, sha256: job.sha256 });
+          okCount++;
+        } catch (_) {
+          window.__driveRetryQueue.push(job);
+        }
+      }
+      syncBatchButtons();
+      renderLibsStatus();
+      setMsg(`Reenvio concluído: ${okCount}/${pending.length} enviado(s).`, window.__driveRetryQueue.length ? 'text-amber-600' : 'text-emerald-600');
+    });
+
+    async function uploadSignedToDrive(bytes, filename, signerName, cpf, opts = {}) {
+      if (!driveCheck.checked) return { skipped: true };
+      const endpoint = getEffectiveWebhookUrl();
+      if (!endpoint) return { skipped: true, reason: 'URL do Web App não configurada no projeto.' };
+
+      const now = new Date();
+      const signerIp = await getClientIp();
+      const signedAtIso = now.toISOString();
+      const signedAtFormatted = now.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+      const sha256 = opts.sha256 || await sha256Hex(bytes);
+      const payload = {
+        filename,
+        mimeType: 'application/pdf',
+        base64: uint8ToBase64(bytes),
+        signerName,
+        cpf,
+        signerIp,
+        signedAt: signedAtIso,
+        signedAtFormatted,
+        sha256,
+        appVersion: APP_VERSION
+      };
+
+      const bodyStr = JSON.stringify(payload);
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: bodyStr
+        });
+
+        let data = {};
+        try { data = await res.json(); } catch (_) {}
+        if (!res.ok || data.ok === false) {
+          throw new Error(data.error || `Falha HTTP ${res.status} ao enviar ao Drive.`);
+        }
+        return { uploaded: true, opaque: false, fileUrl: data.url || null, sha256 };
+      } catch (netErr) {
+        try {
+          await fetch(endpoint, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: bodyStr
+          });
+          return { uploaded: true, opaque: true, fileUrl: null, sha256 };
+        } catch (fallbackErr) {
+          if (!opts.fromRetry) {
+            window.__driveRetryQueue.push({ bytes, filename, signerName, cpf, sha256 });
+            syncBatchButtons();
+            renderLibsStatus();
+          }
+          throw fallbackErr;
+        }
+      }
+    }
+
+    function triggerDownload(bytes, filename) {
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    async function stampCurrentItem() {
+      const item = getActiveItem();
+      if (!item) { alert('Adicione pelo menos um PDF na fila.'); return null; }
+      const sigUrl = getSigUrl();
+      if (!sigUrl) { alert('Desenhe, use a assinatura salva ou envie uma imagem.'); return null; }
+      if (!window.PDFLib) { setMsg('Biblioteca pdf-lib não carregou.', 'text-red-600'); return null; }
+
+      const name = signerInput.value.trim();
+      if (!name) { alert('Informe o nome do sócio/aprovador.'); return null; }
+      const cpf = cpfInput.value.trim();
+      if (!isValidCpf(cpf)) { alert('Informe um CPF válido (obrigatório).'); return null; }
+
+      if (item.file.size > MAX_WARN_PDF_BYTES) {
+        setMsg('Aviso: PDF grande (>12 MB). O envio no iOS pode exigir mais memória.', 'text-amber-600');
+      }
+
+      const bytes = await item.file.arrayBuffer();
+      const { PDFDocument, rgb, StandardFonts } = window.PDFLib;
+      const doc = await PDFDocument.load(bytes);
+      const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
+      const fontReg = await doc.embedFont(StandardFonts.Helvetica);
+      const img = await doc.embedPng(sigUrl);
+
+      const page = doc.getPages()[Math.min(item.pageNum - 1, doc.getPageCount() - 1)];
+      const { width: pw, height: ph } = page.getSize();
+      const w = Math.min(190, pw * item.relW);
+      const h = Math.min(68, w * (img.height / img.width));
+      const x = Math.max(10, Math.min(pw - w - 10, item.relX * pw));
+      const y = Math.max(36, ph - (item.relY * ph) - h);
+
+      page.drawImage(img, { x, y, width: w, height: h });
+      page.drawText(`Aprovado por: ${name}`, { x, y: y - 12, size: 8, font: fontBold, color: rgb(0.1, 0.15, 0.35) });
+      if (cpf) {
+        page.drawText(`CPF: ${cpf}`, { x, y: y - 22, size: 7.2, font: fontReg, color: rgb(0.25, 0.28, 0.35) });
+      }
+
+      const out = await doc.save();
+      const signedName = `APROVADO_${item.file.name}`;
+      item.signedBytes = out;
+      item.signedName = signedName;
+      return { out, signedName, item };
+    }
+
+    document.getElementById('go-btn').addEventListener('click', async () => {
+      try {
+        const res = await stampCurrentItem();
+        if (!res) return;
+        triggerDownload(res.out, res.signedName);
+        renderQueueUI();
+        syncBatchButtons();
+        const name = signerInput.value.trim() || 'Aprovador';
+        const cpf = cpfInput.value.trim();
+        try {
+          const drv = await uploadSignedToDrive(res.out, res.signedName, name, cpf);
+          if (drv.uploaded && drv.opaque) {
+            setMsg(`PDF "${res.signedName}" baixado e enviado ao Drive (no-cors: confirme na pasta).`, 'text-amber-600');
+          } else if (drv.uploaded) {
+            setMsg(`PDF "${res.signedName}" baixado e salvo no Google Drive.`, 'text-emerald-600');
+          } else {
+            setMsg(`PDF "${res.signedName}" gerado e baixado.`, 'text-emerald-600');
+          }
+        } catch (drvErr) {
+          console.error(drvErr);
+          setMsg(`PDF baixado, mas falhou no Drive: ${drvErr.message}`, 'text-amber-600');
+        }
+      } catch (err) {
+        console.error(err);
+        setMsg(`Erro: ${err.message}`, 'text-red-600');
+      }
+    });
+
+    document.getElementById('sign-next-btn').addEventListener('click', async () => {
+      try {
+        const res = await stampCurrentItem();
+        if (!res) return;
+
+        const autoDl = document.getElementById('auto-download-check').checked;
+        if (autoDl) triggerDownload(res.out, res.signedName);
+
+        const name = signerInput.value.trim() || 'Aprovador';
+        const cpf = cpfInput.value.trim();
+        let driveNote = '';
+        try {
+          const drv = await uploadSignedToDrive(res.out, res.signedName, name, cpf);
+          if (drv.uploaded) driveNote = ' (salvo no Drive)';
+        } catch (drvErr) {
+          console.error(drvErr);
+          driveNote = ` (erro no Drive: ${drvErr.message})`;
+        }
+
+        const nextUnsigned = queue.findIndex((q, idx) => idx > activeIdx && !q.signedBytes);
+        const fallbackNext = activeIdx + 1 < queue.length ? activeIdx + 1 : queue.findIndex((q) => !q.signedBytes);
+
+        renderQueueUI();
+        syncBatchButtons();
+
+        if (nextUnsigned !== -1) {
+          await selectDoc(nextUnsigned);
+          setMsg(`Assinado "${res.item.file.name}"${driveNote}. Avançou para o próximo pendente.`, driveNote.includes('erro') ? 'text-amber-600' : 'text-emerald-600');
+        } else if (fallbackNext !== -1 && fallbackNext !== activeIdx) {
+          await selectDoc(fallbackNext);
+          setMsg(`Assinado "${res.item.file.name}"${driveNote}.`, driveNote.includes('erro') ? 'text-amber-600' : 'text-emerald-600');
+        } else {
+          setMsg(`Todos os PDFs da fila foram assinados!${driveNote}`, driveNote.includes('erro') ? 'text-amber-600' : 'text-emerald-600');
+        }
+      } catch (err) {
+        console.error(err);
+        setMsg(`Erro: ${err.message}`, 'text-red-600');
+      }
+    });
+  </script>
+</body>
+</html>
