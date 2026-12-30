@@ -9,71 +9,44 @@
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
-    :root {
-      --bg-page: #f1f5f9;
-      --bg-card: #ffffff;
-      --bg-panel: #f8fafc;
-      --bg-input: #ffffff;
-      --text-main: #1e293b;
-      --text-strong: #0f172a;
-      --text-muted: #64748b;
-      --border-soft: #e2e8f0;
-      --border-strong: #cbd5e1;
-      --accent: #4f46e5;
-    }
-
-    [data-theme="dark"] {
-      --bg-page: #0b1018;
-      --bg-card: #121924;
-      --bg-panel: #182231;
-      --bg-input: #0f1620;
-      --text-main: #e2e8f0;
-      --text-strong: #f8fafc;
-      --text-muted: #94a3b8;
-      --border-soft: #263346;
-      --border-strong: #33455e;
-      --accent: #818cf8;
-    }
-
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
       margin: 0;
       padding: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: var(--bg-page);
-      color: var(--text-main);
+      background: #f1f5f9;
+      color: #1e293b;
       overscroll-behavior-y: contain;
       -webkit-tap-highlight-color: transparent;
-      transition: background-color 160ms ease, color 160ms ease;
     }
     .app-card {
       max-width: 900px;
       margin: 0 auto;
-      background: var(--bg-card);
+      background: #ffffff;
       padding: 16px 16px 112px 16px;
-      border-bottom: 1px solid var(--border-soft);
+      border-bottom: 1px solid #e2e8f0;
     }
     @media (min-width: 640px) {
       body { padding: 24px; }
-      .app-card { border-radius: 16px; border: 1px solid var(--border-soft); padding: 24px; }
+      .app-card { border-radius: 16px; border: 1px solid #e2e8f0; padding: 24px; }
     }
-    .app-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--border-soft); padding-bottom: 14px; margin-bottom: 18px; }
-    .app-title { margin: 0; font-size: 18px; font-weight: 700; color: var(--text-strong); }
-    .app-sub { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); }
-    .section-label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; letter-spacing: 0.04em; }
-    .field-input { width: 100%; border: 1px solid var(--border-strong); border-radius: 12px; padding: 10px 14px; font-size: 15px; background: var(--bg-input); color: var(--text-strong); }
+    .app-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #f1f5f9; padding-bottom: 14px; margin-bottom: 18px; }
+    .app-title { margin: 0; font-size: 18px; font-weight: 700; color: #0f172a; }
+    .app-sub { margin: 2px 0 0; font-size: 12px; color: #64748b; }
+    .section-label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 6px; letter-spacing: 0.04em; }
+    .field-input { width: 100%; border: 1px solid #cbd5e1; border-radius: 12px; padding: 10px 14px; font-size: 15px; background: #fff; color: #0f172a; }
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 12px; font-weight: 600; cursor: pointer; border: 1px solid transparent; padding: 10px 14px; font-size: 14px; }
     .btn-primary { background: #4f46e5; color: #fff; }
     .btn-dark { background: #1e293b; color: #fff; }
-    .btn-light { background: var(--bg-card); color: var(--text-main); border-color: var(--border-strong); }
-    .dropzone { display: flex; flex-direction: column; gap: 10px; border: 2px dashed var(--border-strong); border-radius: 14px; padding: 14px; background: var(--bg-panel); cursor: pointer; }
-    .panel-box { border: 1px solid var(--border-soft); border-radius: 14px; background: var(--bg-panel); padding: 12px; }
+    .btn-light { background: #fff; color: #334155; border-color: #cbd5e1; }
+    .dropzone { display: flex; flex-direction: column; gap: 10px; border: 2px dashed #cbd5e1; border-radius: 14px; padding: 14px; background: #f8fafc; cursor: pointer; }
+    .panel-box { border: 1px solid #e2e8f0; border-radius: 14px; background: #f8fafc; padding: 12px; }
     .grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
     @media (min-width: 640px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
     .sticky-actions {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
-      background: color-mix(in srgb, var(--bg-card) 96%, transparent); backdrop-filter: blur(8px);
-      border-top: 1px solid var(--border-soft); padding: 10px 16px max(12px, env(safe-area-inset-bottom));
+      background: rgba(255,255,255,0.96); backdrop-filter: blur(8px);
+      border-top: 1px solid #e2e8f0; padding: 10px 16px max(12px, env(safe-area-inset-bottom));
     }
     .sticky-actions-inner { max-width: 900px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     @media (min-width: 640px) {
@@ -84,73 +57,6 @@
       display: none; margin-bottom: 14px; padding: 10px 12px; border-radius: 12px;
       background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 12px;
     }
-
-    /* Menu de configurações no canto superior direito */
-    .theme-menu-wrap { position: relative; }
-    .theme-menu-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 30px;
-      height: 30px;
-      border-radius: 9999px;
-      border: 1px solid var(--border-strong);
-      background: var(--bg-panel);
-      color: var(--text-main);
-      font-size: 14px;
-      cursor: pointer;
-      transition: border-color 150ms ease, color 150ms ease;
-    }
-    .theme-menu-btn:hover,
-    .theme-menu-btn[aria-expanded="true"] {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-    .theme-menu-popover {
-      position: absolute;
-      right: 0;
-      top: calc(100% + 8px);
-      width: 196px;
-      border-radius: 12px;
-      border: 1px solid var(--border-soft);
-      background: var(--bg-card);
-      color: var(--text-main);
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
-      padding: 6px;
-      z-index: 50;
-    }
-    .theme-menu-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 8px 10px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-    }
-    .theme-menu-item:hover {
-      background: rgba(99, 102, 241, 0.12);
-    }
-
-    /* Overrides para modo escuro sobre utilitários Tailwind */
-    [data-theme="dark"] body,
-    [data-theme="dark"] .bg-slate-100 { background-color: var(--bg-page) !important; }
-    [data-theme="dark"] .bg-white,
-    [data-theme="dark"] .bg-white\/95 { background-color: var(--bg-card) !important; }
-    [data-theme="dark"] .bg-slate-50,
-    [data-theme="dark"] .bg-slate-50\/70 { background-color: var(--bg-panel) !important; }
-    [data-theme="dark"] .text-slate-900,
-    [data-theme="dark"] .text-slate-800 { color: var(--text-strong) !important; }
-    [data-theme="dark"] .text-slate-700,
-    [data-theme="dark"] .text-slate-600 { color: var(--text-main) !important; }
-    [data-theme="dark"] .text-slate-500,
-    [data-theme="dark"] .text-slate-400 { color: var(--text-muted) !important; }
-    [data-theme="dark"] .border-slate-200,
-    [data-theme="dark"] .border-slate-100 { border-color: var(--border-soft) !important; }
-    [data-theme="dark"] .border-slate-300 { border-color: var(--border-strong) !important; }
-    [data-theme="dark"] #lib-status { background-color: var(--bg-panel) !important; color: var(--text-main) !important; }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 pb-28 sm:pb-10 antialiased">
@@ -164,57 +70,33 @@
       <div class="min-w-0">
         <h1 class="app-title text-base sm:text-lg font-bold text-slate-900 truncate">Assinador de OC</h1>
         <p class="app-sub text-[11px] sm:text-xs text-slate-500">Em densenvolvimento...</p>
-        <p class="app-sub text-[11px] sm:text-xs text-slate-500">
-          <a href="https://github.com/thayosilva/Assinador-Dev" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline">
-            @github.com/thayosilva/Assinador-Dev
-          </a>
-        </p>
+  <p class="app-sub text-[11px] sm:text-xs text-slate-500">
+    <a href="https://github.com/thayosilva/Assinador-Dev" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline">
+      @github.com/thayosilva/Assinador-Dev
+    </a>
+  </p>
       </div>
+      <div class="relative shrink-0">
+        <button
+          id="lib-status"
+          type="button"
+          aria-expanded="false"
+          aria-controls="lib-popover"
+          class="text-[11px] sm:text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-medium cursor-pointer hover:ring-2 hover:ring-indigo-300 transition shrink-0"
+        >
+          Verificando libs...
+        </button>
 
-      <div class="flex items-center gap-2 shrink-0">
-        <div class="relative shrink-0">
-          <button
-            id="lib-status"
-            type="button"
-            aria-expanded="false"
-            aria-controls="lib-popover"
-            class="text-[11px] sm:text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-medium cursor-pointer hover:ring-2 hover:ring-indigo-300 transition shrink-0"
-          >
-            Verificando libs...
-          </button>
-
-          <div
-            id="lib-popover"
-            class="hidden absolute right-0 mt-2 w-64 rounded-xl border border-slate-200 bg-white shadow-lg p-3 text-xs text-slate-700 z-40 space-y-2"
-          >
-            <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
-              <span class="font-semibold text-slate-900">Status do ambiente</span>
-              <button id="lib-popover-close" type="button" class="text-slate-400 hover:text-slate-700 text-xs">✕</button>
-            </div>
-            <ul id="lib-details-list" class="space-y-1"></ul>
-            <div id="lib-env-meta" class="pt-1.5 border-t border-slate-100 text-[11px] text-slate-500 break-all"></div>
+        <div
+          id="lib-popover"
+          class="hidden absolute right-0 mt-2 w-64 rounded-xl border border-slate-200 bg-white shadow-lg p-3 text-xs text-slate-700 z-40 space-y-2"
+        >
+          <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
+            <span class="font-semibold text-slate-900">Status do ambiente</span>
+            <button id="lib-popover-close" type="button" class="text-slate-400 hover:text-slate-700 text-xs">✕</button>
           </div>
-        </div>
-
-        <!-- Menu clicável no canto superior direito -->
-        <div class="theme-menu-wrap" id="themeMenuWrap">
-          <button
-            id="theme-menu-btn"
-            type="button"
-            aria-haspopup="true"
-            aria-expanded="false"
-            aria-controls="theme-menu-popover"
-            title="Configurações"
-            class="theme-menu-btn"
-          >
-            ⚙
-          </button>
-          <div id="theme-menu-popover" class="theme-menu-popover hidden" role="menu">
-            <label class="theme-menu-item">
-              <span>Modo escuro</span>
-              <input id="toggle-dark-mode" type="checkbox" class="w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
-            </label>
-          </div>
+          <ul id="lib-details-list" class="space-y-1"></ul>
+          <div id="lib-env-meta" class="pt-1.5 border-t border-slate-100 text-[11px] text-slate-500 break-all"></div>
         </div>
       </div>
     </div>
@@ -342,7 +224,7 @@
       </div>
     </div>
 
-    <!-- 4. Integração Google Drive -->
+    <!-- 4. Integração Google Drive (URL embutida por padrão, com opção de substituir localmente) -->
     <details class="panel-box border border-slate-200 rounded-xl bg-slate-50/70 p-3.5">
       <summary class="section-label text-xs font-semibold uppercase text-slate-600 cursor-pointer select-none">
         4. Destino Google Drive (configurado no projeto)
@@ -385,52 +267,11 @@
   </div>
 
   <script>
+    // URL Web App padrão embutida no projeto (substitua pela sua .../exec antes de subir ao GitHub)
     const APP_VERSION = 'v7.0-audit';
     const DEFAULT_DRIVE_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbxIR5jcE3KuXrHiFpZb7O275w0W-7xL1frMrb5P8BMUhsNeYp-fniEVdHvRDfFzUu3KlQ/exec';
     const DEFAULT_DRIVE_AUTO_UPLOAD = true;
-    const MAX_WARN_PDF_BYTES = 12 * 1024 * 1024;
-
-    // Menu de tema claro/escuro
-    const THEME_STORAGE_KEY = 'assinador_oc_theme_v1';
-    const themeMenuWrap = document.getElementById('themeMenuWrap');
-    const themeMenuBtn = document.getElementById('theme-menu-btn');
-    const themeMenuPopover = document.getElementById('theme-menu-popover');
-    const toggleDarkMode = document.getElementById('toggle-dark-mode');
-
-    function applyTheme(isDark) {
-      document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-      if (toggleDarkMode) toggleDarkMode.checked = isDark;
-      try { localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light'); } catch (_) {}
-    }
-
-    function setThemeMenuOpen(open) {
-      if (!themeMenuPopover || !themeMenuBtn) return;
-      themeMenuPopover.classList.toggle('hidden', !open);
-      themeMenuBtn.setAttribute('aria-expanded', String(open));
-    }
-
-    applyTheme((() => {
-      try { return localStorage.getItem(THEME_STORAGE_KEY) === 'dark'; } catch (_) { return false; }
-    })());
-
-    themeMenuBtn?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (libPopover) {
-        libPopover.classList.add('hidden');
-        libEl?.setAttribute('aria-expanded', 'false');
-      }
-      setThemeMenuOpen(themeMenuPopover.classList.contains('hidden'));
-    });
-
-    toggleDarkMode?.addEventListener('change', () => applyTheme(toggleDarkMode.checked));
-
-    document.addEventListener('click', (e) => {
-      if (themeMenuWrap && !themeMenuWrap.contains(e.target)) setThemeMenuOpen(false);
-    });
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') setThemeMenuOpen(false);
-    });
+    const MAX_WARN_PDF_BYTES = 12 * 1024 * 1024; // 12 MB
 
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const isFileProtocol = location.protocol === 'file:';
@@ -510,7 +351,6 @@
 
     libEl.addEventListener('click', (e) => {
       e.stopPropagation();
-      setThemeMenuOpen(false);
       renderLibsStatus();
       const willOpen = libPopover.classList.contains('hidden');
       libPopover.classList.toggle('hidden', !willOpen);
@@ -991,6 +831,7 @@
         clearTimeout(timer);
       }
     }
+
 
     window.__driveRetryQueue = [];
 
